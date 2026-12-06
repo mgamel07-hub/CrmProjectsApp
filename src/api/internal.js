@@ -166,14 +166,16 @@ export async function getMyDailyLogs(userId, date) {
 }
 
 export async function getTeamDailyLogs(userIds, fromDate) {
-  const { data, error } = await supabase
-    .from('daily_logs')
-    .select('*')
-    .in('crm_user_id', userIds)
-    .gte('date', fromDate)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data || [];
+  if (!userIds.length) return [];
+  const results = await Promise.all(
+    userIds.map(id =>
+      supabase.from('daily_logs').select('*')
+        .eq('crm_user_id', id).gte('date', fromDate)
+        .order('created_at', { ascending: false })
+        .then(({ data }) => data || [])
+    )
+  );
+  return results.flat().sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export async function createDailyLog(log) {
@@ -227,13 +229,16 @@ export async function getAssignedByMeTasks(userId) {
 }
 
 export async function getTeamTasks(userIds) {
-  const { data, error } = await supabase
-    .from('tasks')
-    .select('*')
-    .in('assigned_to', userIds)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data || [];
+  if (!userIds.length) return [];
+  const results = await Promise.all(
+    userIds.map(id =>
+      supabase.from('tasks').select('*')
+        .eq('assigned_to', id)
+        .order('created_at', { ascending: false })
+        .then(({ data }) => data || [])
+    )
+  );
+  return results.flat().sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export async function createTask(task) {
