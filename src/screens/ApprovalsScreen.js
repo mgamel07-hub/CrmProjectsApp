@@ -683,6 +683,7 @@ function ScheduleApprovalTab({ userId }) {
   const [acting, setActing]         = useState(null);
   const [filterEmp, setFilterEmp]   = useState(null); // crm_user_id string or null = all
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [rejectModal, setRejectModal] = useState({ visible: false, entry: null });
 
   const load = useCallback(async () => {
     try {
@@ -710,13 +711,17 @@ function ScheduleApprovalTab({ userId }) {
   };
 
   const handleReject = (entry) => {
-    Alert.prompt('سبب الرفض', 'اكتب سبب الرفض للموظف', async (reason) => {
-      if (!reason) return;
-      setActing(entry.id + '-reject');
-      try { await rejectScheduleEntry(entry.id, reason); load(); }
-      catch (e) { Alert.alert('خطأ', e.message); }
-      finally { setActing(null); }
-    }, 'plain-text');
+    setRejectModal({ visible: true, entry });
+  };
+
+  const confirmReject = async (reason) => {
+    const entry = rejectModal.entry;
+    setRejectModal({ visible: false, entry: null });
+    if (!reason || !entry) return;
+    setActing(entry.id + '-reject');
+    try { await rejectScheduleEntry(entry.id, reason); load(); }
+    catch (e) { Alert.alert('خطأ', e.message); }
+    finally { setActing(null); }
   };
 
   const visibleEntries = filterEmp
@@ -744,6 +749,14 @@ function ScheduleApprovalTab({ userId }) {
   if (loading) return <LoadingScreen />;
   return (
     <View style={{ flex: 1 }}>
+      <InputModal
+        visible={rejectModal.visible}
+        title="سبب الرفض"
+        placeholder="اكتب سبب الرفض للموظف"
+        defaultValue=""
+        onConfirm={confirmReject}
+        onCancel={() => setRejectModal({ visible: false, entry: null })}
+      />
       {/* Employee filter chips */}
       {empOptions.length > 0 && (
         <ScrollView
@@ -884,6 +897,7 @@ function ScheduleModTab({ userId }) {
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [acting, setActing]     = useState(null);
+  const [rejectModal, setRejectModal] = useState({ visible: false, mod: null });
 
   const load = useCallback(async () => {
     try {
@@ -911,17 +925,30 @@ function ScheduleModTab({ userId }) {
   };
 
   const handleReject = (mod) => {
-    Alert.prompt('سبب الرفض', '', async (reason) => {
-      if (!reason) return;
-      setActing(mod.id + '-reject');
-      try { await rejectModificationRequest(mod.id, reason); load(); }
-      catch (e) { Alert.alert('خطأ', e.message); }
-      finally { setActing(null); }
-    }, 'plain-text');
+    setRejectModal({ visible: true, mod });
+  };
+
+  const confirmReject = async (reason) => {
+    const mod = rejectModal.mod;
+    setRejectModal({ visible: false, mod: null });
+    if (!reason || !mod) return;
+    setActing(mod.id + '-reject');
+    try { await rejectModificationRequest(mod.id, reason); load(); }
+    catch (e) { Alert.alert('خطأ', e.message); }
+    finally { setActing(null); }
   };
 
   if (loading) return <LoadingScreen />;
   return (
+    <>
+    <InputModal
+      visible={rejectModal.visible}
+      title="سبب الرفض"
+      placeholder="اكتب سبب الرفض للموظف"
+      defaultValue=""
+      onConfirm={confirmReject}
+      onCancel={() => setRejectModal({ visible: false, mod: null })}
+    />
     <FlatList
       data={mods}
       keyExtractor={i => i.id}
@@ -1001,6 +1028,7 @@ function ScheduleModTab({ userId }) {
         );
       }}
     />
+    </>
   );
 }
 
